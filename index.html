@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0709">
+<title>Para Tracy</title>
+<link rel="preload" as="image" href="f/c_bench.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Pinyon+Script&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tierno, íntimo, cinematográfico; un libro hecho a mano para una sola persona
+   IDEA: un libro de nuestra historia: capítulos que se abren como escenas de película
+   PICTURE: sus fotos grandes, a sangre, con zoom lento, polaroids y una foto final dentro de un corazón
+   COLOUR and TYPE: negro profundo, rosa empolvado, blanco perla; Cormorant Garamond, Pinyon Script para los nombres, Jost para detalles
+   LAYOUT: una columna que respira, capítulos de pantalla completa, galerías que se deslizan, carta en papel perla */
+:root{color-scheme:dark;--bg:#0b0709;--bg2:#160a10;--rose:#e8b4c0;--rose2:#c98a9b;--deep:#5a2a3a;--pearl:#fbf4f6;--mute:rgba(251,244,246,.7);--line:rgba(232,180,192,.28)}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:20px}
+body{background:var(--bg);color:var(--pearl);font:300 16px/1.6 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body.locked{overflow:hidden;height:100svh}
+img{display:block;max-width:100%}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+.script{font-family:"Pinyon Script","Cormorant Garamond",cursive;font-weight:400}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--rose);outline-offset:4px}
+
+/* capas fijas */
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.grain{position:fixed;inset:0;opacity:.05;pointer-events:none;z-index:31;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:40;background:linear-gradient(90deg,var(--rose2),var(--rose));box-shadow:0 0 10px var(--rose)}
+
+/* barra superior */
+.topbar{position:fixed;z-index:41;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;gap:10px;pointer-events:none;opacity:0;transition:opacity 1.5s ease 4s}
+.open .topbar{opacity:1}
+.pill{pointer-events:auto;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(251,244,246,.16);background:rgba(11,7,9,.5);color:var(--pearl);font:300 13px Jost,sans-serif;text-decoration:none;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.pill svg{flex:none}
+.bars{display:flex;gap:3px;align-items:flex-end;height:13px}
+.bars i{width:2px;height:4px;background:var(--rose);border-radius:2px;animation:eq 1.1s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:.2s}.bars i:nth-child(3){animation-delay:.4s}.bars i:nth-child(4){animation-delay:.1s}
+@keyframes eq{0%,100%{height:4px}50%{height:13px}}
+
+/* índice */
+.menu{position:fixed;inset:0;z-index:50;background:rgba(11,7,9,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;padding:70px 24px;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;overflow-y:auto}
+.menu.on{opacity:1;visibility:visible}
+.menu ol{list-style:none;max-width:420px;width:100%}
+.menu li a{display:flex;align-items:baseline;gap:16px;padding:11px 4px;border-bottom:1px solid var(--line);text-decoration:none;font-family:"Cormorant Garamond",serif;font-size:23px;font-style:italic}
+.menu li a span{font:300 12px Jost,sans-serif;color:var(--rose);width:28px;flex:none;font-style:normal}
+.menu .x{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px}
+
+/* entrada */
+.gate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;padding:32px 26px;overflow-y:auto;background:radial-gradient(75% 60% at 50% 40%,#2c121c 0%,#0b0709 78%);transition:opacity 2s ease,visibility 2s}
+.open .gate{opacity:0;visibility:hidden}
+.seal{width:96px;height:88px;margin:0 auto;filter:drop-shadow(0 0 26px rgba(232,180,192,.5))}
+.seal path{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 2.8s ease .3s forwards,beat 2.4s ease-in-out 3.2s infinite;transform-origin:50% 55%}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.08)}24%{transform:scale(1)}36%{transform:scale(1.05)}}
+.gate .nm{font-size:clamp(60px,17vw,92px);color:var(--rose);line-height:1.05;margin-top:14px;opacity:0;animation:fade 2s ease 1.4s forwards;text-shadow:0 0 40px rgba(232,180,192,.35)}
+.gate h2{font-style:italic;font-weight:300;font-size:clamp(25px,6.2vw,34px);line-height:1.2;margin:6px 0 10px;opacity:0;animation:fade 2s ease 2s forwards}
+.gate p{color:var(--mute);font-size:15px;max-width:340px;margin:0 auto;opacity:0;animation:fade 2s ease 2.6s forwards}
+.steps{display:grid;gap:12px;margin:28px auto 0;max-width:340px;opacity:0;animation:fade 2s ease 3.1s forwards}
+.from{margin-top:26px;font-size:13px;letter-spacing:.06em;color:var(--rose2);opacity:0;animation:fade 2s ease 3.6s forwards}
+@keyframes fade{to{opacity:1}}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:999px;border:1px solid rgba(232,180,192,.5);background:rgba(232,180,192,.07);color:var(--pearl);font:400 16px Jost,sans-serif;cursor:pointer;text-decoration:none;transition:background .4s,border-color .4s,transform .3s}
+.btn:hover{background:rgba(232,180,192,.16);border-color:var(--rose)}
+.btn:active{transform:scale(.98)}
+.btn.main{background:linear-gradient(135deg,#f0c4cf,#c98a9b);color:#2a0f19;border:0;box-shadow:0 10px 40px rgba(232,180,192,.28)}
+.btn small{font-size:12px;opacity:.7}
+.btn.done{border-color:var(--rose);background:rgba(232,180,192,.14)}
+.alt{font-size:13px;color:var(--mute)}
+.alt a{color:var(--rose);text-underline-offset:3px}
+.inline{display:inline-flex}
+
+/* portada */
+.hero{position:relative;height:100svh;min-height:580px;overflow:hidden}
+.hero .ph{position:absolute;inset:-4%;background:url(f/c_bench.jpg) 50% 52%/cover;transform:scale(1.2);opacity:0;transition:opacity 3s ease,transform 6s cubic-bezier(.2,.7,.2,1)}
+.open .hero .ph{opacity:1;transform:scale(1.04);animation:kb 32s ease-in-out 6s infinite alternate}
+@keyframes kb{0%{transform:scale(1.04)}50%{transform:scale(1.12) translate(-1%,-1%)}100%{transform:scale(1.08) translate(1%,.6%)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,7,9,.55) 0%,rgba(11,7,9,0) 20%,rgba(11,7,9,0) 52%,rgba(22,10,16,.82) 76%,var(--bg) 100%)}
+.hero .cap{position:absolute;z-index:2;left:0;right:0;bottom:max(30px,env(safe-area-inset-bottom));text-align:center;padding:0 22px}
+.hero .names{font-size:clamp(58px,15vw,120px);line-height:1;color:var(--pearl);text-shadow:0 4px 40px rgba(11,7,9,.8)}
+.hero .names i{font-style:normal;color:var(--rose);font-size:.6em;padding:0 .12em}
+.hero .sub{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(20px,5vw,26px);color:var(--mute);margin-top:6px}
+.hero .names,.hero .sub,.hero .hint{opacity:0;transform:translateY(18px);filter:blur(8px);transition:opacity 2s ease,transform 2.2s cubic-bezier(.2,.8,.2,1),filter 2s ease}
+.open .hero .names{opacity:1;transform:none;filter:none;transition-delay:2.4s}
+.open .hero .sub{opacity:1;transform:none;filter:none;transition-delay:3.4s}
+.open .hero .hint{opacity:1;transform:none;filter:none;transition-delay:4.6s}
+.hint{display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin-top:22px;color:var(--mute);font-size:13px;text-decoration:none;min-height:44px}
+.hint svg{animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+
+/* capítulos */
+.ch{position:relative;padding:clamp(80px,14vh,150px) 22px clamp(60px,10vh,110px)}
+.wrap{max-width:1040px;margin:0 auto}
+.narrow{max-width:660px;margin:0 auto}
+.head{text-align:center;margin-bottom:clamp(44px,8vh,80px)}
+.head .num{font-family:"Cormorant Garamond",serif;font-size:13px;letter-spacing:.3em;color:var(--rose)}
+.head h2{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300;font-size:clamp(40px,10vw,68px);line-height:1.04;margin:14px 0 18px;text-wrap:balance}
+.head .rule{width:0;height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,var(--rose),transparent);transition:width 2.4s cubic-bezier(.2,.8,.2,1) .4s}
+.head.in .rule{width:min(240px,55vw)}
+.head .lede{font-family:"Cormorant Garamond",serif;font-size:clamp(20px,5vw,24px);line-height:1.55;color:var(--mute);max-width:560px;margin:22px auto 0;text-wrap:pretty}
+.rv{opacity:0;transform:translateY(30px);filter:blur(8px);transition:opacity 1.6s ease,transform 1.8s cubic-bezier(.2,.8,.2,1),filter 1.6s ease}
+.rv.in{opacity:1;transform:none;filter:none}
+.prose{font-family:"Cormorant Garamond",serif;font-size:clamp(21px,5.2vw,24px);line-height:1.62;color:rgba(251,244,246,.9)}
+.prose em{color:var(--rose)}
+.glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 50% 30%,rgba(90,42,58,.35),transparent 70%)}
+
+/* canción */
+.song{display:grid;gap:clamp(30px,5vw,60px);align-items:center;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.song{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+.vinyl{position:relative;width:min(78vw,380px);aspect-ratio:1;margin:0 auto;border-radius:50%;
+  background:repeating-radial-gradient(circle at 50% 50%,#121014 0 2px,#1b171c 2px 4px);box-shadow:0 30px 70px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.04);animation:spin 9s linear infinite}
+.vinyl::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 12%,rgba(255,255,255,.08) 16%,transparent 22% 62%,rgba(255,255,255,.06) 66%,transparent 72%)}
+.vinyl .lbl{position:absolute;inset:31%;border-radius:50%;overflow:hidden;background:url(f/c_side.jpg) 50% 45%/cover;box-shadow:0 0 0 4px #e8b4c0}
+.vinyl .lbl::after{content:"";position:absolute;left:50%;top:50%;width:10%;height:10%;margin:-5%;border-radius:50%;background:var(--bg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.song h3{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:400;font-size:clamp(38px,9vw,56px);line-height:1}
+.song .by{color:var(--rose);margin:8px 0 22px;letter-spacing:.04em}
+.song .acts{display:grid;gap:12px;max-width:360px;margin-top:28px}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+
+/* la mujer de mi vida */
+.feature{position:relative;height:min(100svh,920px);margin:0 -22px clamp(60px,10vh,110px);overflow:hidden}
+.feature img{width:100%;height:100%;object-fit:cover;object-position:42% 18%;transform:scale(1.08);transition:transform 6s cubic-bezier(.2,.7,.2,1)}
+.feature.in img{transform:scale(1)}
+.feature::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--bg) 0%,transparent 14%,transparent 60%,var(--bg) 100%)}
+.feature figcaption{position:absolute;z-index:2;left:0;right:0;bottom:8%;text-align:center;padding:0 28px;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(28px,7vw,46px);line-height:1.15;text-wrap:balance;text-shadow:0 2px 30px rgba(11,7,9,.8)}
+.pair{display:grid;gap:clamp(24px,4vw,60px);align-items:center;margin-bottom:clamp(70px,12vh,130px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair.flip .frame{order:2}}
+.frame{position:relative;border-radius:4px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.55)}
+.frame img{width:100%;height:100%;object-fit:cover}
+.frame::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(232,180,192,.18);pointer-events:none}
+.pair .txt h3{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:400;font-size:clamp(30px,7.4vw,44px);line-height:1.1;margin-bottom:14px;color:var(--rose)}
+
+/* nuestra historia: escenas */
+.scene{position:relative;margin:0 -22px;height:min(100svh,900px);overflow:hidden}
+.scene+.scene{margin-top:4px}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.12);transition:transform 7s cubic-bezier(.2,.7,.2,1)}
+.scene.in img{transform:scale(1.02)}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,7,9,.35) 0%,transparent 30%,transparent 55%,rgba(11,7,9,.9) 100%)}
+.scene .say{position:absolute;z-index:2;left:0;right:0;bottom:max(9%,40px);padding:0 28px;max-width:720px;margin:0 auto;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(27px,6.8vw,44px);line-height:1.18;text-wrap:balance;text-shadow:0 2px 24px rgba(11,7,9,.8);opacity:0;transform:translateY(20px);transition:opacity 2s ease .8s,transform 2.2s cubic-bezier(.2,.8,.2,1) .8s}
+.scene.in .say{opacity:1;transform:none}
+
+/* línea de tiempo */
+.tl{position:relative;max-width:640px;margin:0 auto;padding-left:44px}
+.tl::before{content:"";position:absolute;left:15px;top:6px;bottom:6px;width:1px;background:linear-gradient(var(--rose),rgba(232,180,192,.15))}
+.ev{position:relative;padding-bottom:clamp(50px,9vh,80px)}
+.ev .dot{position:absolute;left:-44px;top:0;width:31px;height:28px}
+.ev .dot svg{filter:drop-shadow(0 0 10px rgba(232,180,192,.7))}
+.ev time{display:block;font-family:"Cormorant Garamond",serif;font-size:clamp(30px,7.6vw,42px);line-height:1.05;color:var(--rose);white-space:nowrap}
+.ev h3{font-weight:400;font-size:13px;letter-spacing:.14em;color:var(--mute);margin:6px 0 12px}
+.ev .pic{margin-top:18px;width:min(100%,340px);border-radius:4px;overflow:hidden;box-shadow:0 26px 50px rgba(0,0,0,.5)}
+.ev.end time{font-style:italic;font-size:clamp(26px,6.4vw,34px);white-space:normal}
+
+/* lo que amo de ti */
+.loves{display:grid;gap:0 clamp(30px,5vw,70px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.loves{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.love{padding:26px 0;border-top:1px solid var(--line)}
+.love h3{display:flex;align-items:center;gap:12px;font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:400;font-size:clamp(27px,6.6vw,34px);color:var(--pearl);margin-bottom:8px}
+.love h3 svg{flex:none}
+.love p{font-family:"Cormorant Garamond",serif;font-size:clamp(19px,4.8vw,22px);line-height:1.55;color:rgba(251,244,246,.82)}
+.big{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300;font-size:clamp(30px,7.8vw,50px);line-height:1.2;text-align:center;text-wrap:balance;margin:clamp(60px,10vh,100px) auto 0;max-width:820px}
+.big em{color:var(--rose)}
+
+/* carta */
+.letter{background:radial-gradient(90% 60% at 50% 0%,#2a1219,var(--bg) 70%)}
+.paper{position:relative;max-width:700px;margin:0 auto;background:linear-gradient(180deg,#fdf7f8,#f7eaee);color:#2a0f19;border-radius:4px;padding:clamp(40px,8vw,80px) clamp(24px,7vw,76px);box-shadow:0 50px 100px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.6) inset}
+.paper::before{content:"";position:absolute;inset:12px;border:1px solid rgba(201,138,155,.35);border-radius:2px;pointer-events:none}
+.paper .to{font-size:clamp(44px,11vw,64px);color:#b5717f;line-height:1.1;margin-bottom:22px}
+.paper p{font-family:"Cormorant Garamond",serif;font-size:clamp(20px,5vw,23px);line-height:1.68;margin-bottom:1.1em;color:#3a1622}
+.paper p em{color:#a35667}
+.paper .first::first-letter{font-size:3.2em;float:left;line-height:.84;margin:.06em .1em 0 0;color:#b5717f}
+.paper .sig{margin-top:36px;text-align:right;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:21px;color:#6b3444}
+.paper .sig .script{display:block;font-size:clamp(44px,11vw,58px);color:#a35667;font-style:normal;line-height:1.2}
+.paper .seal2{position:absolute;right:clamp(18px,5vw,40px);top:-22px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8a3b2,#9c4a5c 70%);box-shadow:0 6px 16px rgba(0,0,0,.35);display:grid;place-items:center}
+
+/* cumpleaños */
+.bday{display:grid;gap:clamp(30px,5vw,70px);align-items:center;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.bday{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.bday .frame{max-width:420px;margin:0 auto;aspect-ratio:738/1300}
+.bday .frame img{object-position:50% 20%}
+.bday .when{font-family:"Cormorant Garamond",serif;font-size:clamp(58px,15vw,96px);line-height:.95;color:var(--rose);white-space:nowrap}
+.bday .when small{display:block;font-size:.34em;letter-spacing:.12em;color:var(--mute);margin-top:10px}
+.bday h3{font-size:clamp(50px,13vw,80px);line-height:1.1;margin:18px 0 12px;color:var(--pearl)}
+
+/* recuerdos */
+.reel{display:flex;gap:clamp(22px,5vw,40px);overflow-x:auto;scroll-snap-type:x mandatory;padding:30px max(9vw,calc(50% - 160px)) 50px;margin:0 -22px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.reel::-webkit-scrollbar{display:none}
+.pol{flex:none;width:min(74vw,320px);scroll-snap-align:center;background:#fbf4f6;padding:12px 12px 0;border-radius:3px;box-shadow:0 30px 60px rgba(0,0,0,.55);cursor:pointer;border:0;text-align:center;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.pol:nth-child(odd){transform:rotate(-2.2deg)}.pol:nth-child(even){transform:rotate(1.8deg)}
+.pol:hover{transform:rotate(0) translateY(-6px)}
+.pol img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#ddd}
+.pol span{display:block;font-family:"Pinyon Script",cursive;color:#5a2a3a;font-size:25px;line-height:1.2;padding:12px 6px 16px}
+.reelnav{display:flex;justify-content:center;align-items:center;gap:14px}
+.round{width:48px;height:48px;border-radius:50%;border:1px solid rgba(232,180,192,.45);background:rgba(232,180,192,.06);color:var(--pearl);display:grid;place-items:center;cursor:pointer}
+.reelnav .count{font-size:13px;color:var(--mute);min-width:56px;text-align:center}
+.lb{position:fixed;inset:0;z-index:55;background:rgba(11,7,9,.95);display:grid;place-items:center;padding:60px 18px 30px;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.lb.on{opacity:1;visibility:visible}
+.lb figure{max-width:min(92vw,640px);text-align:center}
+.lb img{max-height:72svh;width:auto;margin:0 auto;border-radius:4px;box-shadow:0 40px 80px rgba(0,0,0,.6)}
+.lb figcaption{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(21px,5.4vw,26px);margin-top:18px;color:var(--pearl);text-wrap:balance}
+.lb .x{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px}
+
+/* volver a elegir */
+.choose{min-height:100svh;display:grid;place-items:center;text-align:center}
+.choose .l{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300;font-size:clamp(32px,8.4vw,60px);line-height:1.18;text-wrap:balance;margin:0 auto .5em;max-width:860px}
+.choose .l em{color:var(--rose)}
+.choose .l.small{font-size:clamp(21px,5.4vw,27px);color:var(--mute);font-style:normal}
+
+/* promesa */
+.promises{list-style:none;max-width:660px;margin:0 auto;counter-reset:p}
+.promises li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;padding:22px 0;border-bottom:1px solid var(--line);font-family:"Cormorant Garamond",serif;font-size:clamp(21px,5.3vw,25px);line-height:1.5}
+.promises li b{font-weight:500;color:var(--rose);font-style:italic}
+
+/* final */
+.final{min-height:100svh;text-align:center;background:radial-gradient(70% 50% at 50% 40%,#2a1219,var(--bg) 75%)}
+.tap{display:grid;place-items:center;gap:16px;margin:0 auto;background:none;border:0;color:var(--mute);font:300 15px Jost,sans-serif;cursor:pointer;min-height:44px}
+.tap svg{width:120px;height:110px;filter:drop-shadow(0 0 30px rgba(232,180,192,.55));animation:beat 2.4s ease-in-out infinite}
+.reveal{display:none}
+.final.go .tap{display:none}
+.final.go .reveal{display:block}
+.hframe{width:min(78vw,380px);aspect-ratio:1/.92;margin:0 auto 40px;position:relative;opacity:0;transform:scale(.85);transition:opacity 2.6s ease,transform 3s cubic-bezier(.2,.8,.2,1)}
+.hframe.in{opacity:1;transform:none}
+.hframe img{width:100%;height:100%;object-fit:cover;object-position:50% 38%;clip-path:url(#heartclip);filter:saturate(1.05)}
+.hframe svg.outline{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 18px rgba(232,180,192,.7))}
+.fl{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:300;font-size:clamp(27px,7vw,44px);line-height:1.25;max-width:760px;margin:0 auto .55em;text-wrap:balance;opacity:0;filter:blur(10px);transform:translateY(16px);transition:opacity 2.2s ease,filter 2.2s ease,transform 2.4s cubic-bezier(.2,.8,.2,1)}
+.fl.in{opacity:1;filter:none;transform:none}
+.fl em{color:var(--rose)}
+.couple{font-size:clamp(60px,17vw,120px);line-height:1.15;color:var(--pearl);margin:.3em 0 .2em;text-shadow:0 0 50px rgba(232,180,192,.4)}
+.couple i{font-style:normal;color:var(--rose);font-size:.55em;padding:0 .15em}
+.fsig{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(21px,5.4vw,26px);color:var(--mute)}
+.fsig .script{display:block;font-size:clamp(52px,14vw,80px);color:var(--rose);font-style:normal;line-height:1.25}
+.again{margin:44px auto 0;max-width:260px}
+.yt{position:fixed;z-index:42;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:184px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 0 1px rgba(232,180,192,.35);opacity:0;pointer-events:none;transition:opacity 1.2s ease 1s}
+.open .yt{opacity:1;pointer-events:auto}
+.yt iframe,.yt>div{width:100%;height:100%;border:0;display:block}
+.toast{position:fixed;z-index:43;left:max(12px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 116px);max-width:250px;padding:12px 16px;border-radius:14px;background:rgba(232,180,192,.95);color:#2a0f19;font-size:14px;line-height:1.35;box-shadow:0 12px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+footer{padding:40px 22px max(40px,env(safe-area-inset-bottom));text-align:center;font-size:13px;color:rgba(251,244,246,.45)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important}
+  .rv,.fl,.scene .say,.hframe{filter:none!important;transform:none!important}
+  .vinyl{animation:none}
+}
+</style>
+</head>
+<body class="locked">
+<div class="progress" id="progress"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <clipPath id="heartclip" clipPathUnits="objectBoundingBox"><path d="M.5,.95 C.2,.73 .02,.55 .02,.33 .02,.16 .14,.04 .29,.04 .39,.04 .46,.1 .5,.18 .54,.1 .61,.04 .71,.04 .86,.04 .98,.16 .98,.33 .98,.55 .8,.73 .5,.95Z"/></clipPath>
+  <symbol id="h" viewBox="0 0 100 92"><path d="M50 86C20 64 6 48 6 30 6 16 17 6 30 6c9 0 16 5 20 12 4-7 11-12 20-12 13 0 24 10 24 24 0 18-14 34-44 56Z"/></symbol>
+</defs></svg>
+
+<!-- ENTRADA -->
+<div class="gate" id="gate">
+  <div>
+    <svg class="seal" viewBox="0 0 100 92" fill="none" aria-hidden="true"><path d="M50 86C20 64 6 48 6 30 6 16 17 6 30 6c9 0 16 5 20 12 4-7 11-12 20-12 13 0 24 10 24 24 0 18-14 34-44 56Z" stroke="#e8b4c0" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <div class="nm script">Tracy</div>
+    <h2 class="serif">bienvenida a nuestra historia</h2>
+    <p>Este pequeño mundo lo hice solo para ti. Busca un momento tranquilo, ponte cómoda y recórrelo despacio.</p>
+    <div class="steps">
+      <button class="btn main" id="openBtn" type="button">Abrir mi regalo</button>
+      <div class="alt">Sube el volumen: va a sonar «Amor Completo», de Mon Laferte</div>
+    </div>
+    <div class="from">con amor, de Netzer</div>
+  </div>
+</div>
+
+<!-- BARRA -->
+<div class="topbar">
+  <button class="pill" id="menuBtn" type="button" aria-controls="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e8b4c0" stroke-width="1.6" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Capítulos</button>
+  <button class="pill" id="songToggle" type="button"><span class="bars"><i></i><i></i><i></i><i></i></span><span id="songLbl">Amor Completo</span></button>
+</div>
+
+<nav class="menu" id="menu" aria-label="Capítulos">
+  <button class="pill x" type="button" data-close>Cerrar</button>
+  <ol>
+    <li><a href="#inicio"><span>·</span>Prólogo</a></li>
+    <li><a href="#cancion"><span>I</span>Nuestra canción</a></li>
+    <li><a href="#ella"><span>II</span>La mujer de mi vida</a></li>
+    <li><a href="#historia"><span>III</span>Nuestra historia</a></li>
+    <li><a href="#tiempo"><span>IV</span>Nuestra historia en el tiempo</a></li>
+    <li><a href="#amo"><span>V</span>Lo que amo de ti</a></li>
+    <li><a href="#carta"><span>VI</span>Una carta para ti</a></li>
+    <li><a href="#cumple"><span>VII</span>Tu cumpleaños</a></li>
+    <li><a href="#recuerdos"><span>VIII</span>Nuestros recuerdos</a></li>
+    <li><a href="#elegir"><span>IX</span>Si pudiera volver a elegir</a></li>
+    <li><a href="#promesa"><span>X</span>Mi promesa</a></li>
+    <li><a href="#final"><span>XI</span>El final</a></li>
+  </ol>
+</nav>
+
+<main>
+<!-- PRÓLOGO -->
+<section class="hero" id="inicio">
+  <div class="ph" role="img" aria-label="Tracy y Netzer bajo un corazón de luces"></div>
+  <div class="cap">
+    <div class="names script">Tracy <i>&amp;</i> Netzer</div>
+    <div class="sub">el libro de nuestra historia</div>
+    <a class="hint" href="#cancion">Empieza a leer<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e8b4c0" stroke-width="1.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a>
+  </div>
+</section>
+
+<!-- I. CANCIÓN -->
+<section class="ch" id="cancion">
+  <div class="glow"></div>
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO I</div><h2>Nuestra canción</h2><div class="rule"></div></header>
+    <div class="song">
+      <div class="vinyl rv" aria-hidden="true"><div class="lbl"></div></div>
+      <div class="rv">
+        <h3>Amor Completo</h3>
+        <div class="by">Mon Laferte</div>
+        <p class="prose">Hay canciones que se escuchan y hay canciones que se viven. Esta fue parte de nuestra historia cuando nos enamoramos, y desde entonces ya no es solo una canción: <em>es un pedacito de nosotros</em>.</p>
+        <p class="prose" style="margin-top:1em">Cada vez que suena, vuelvo a ese momento en el que empecé a darme cuenta de que eras tú.</p>
+        <div class="acts">
+          <button class="btn main" id="songPlay" type="button">Escuchar desde el inicio</button>
+        </div>
+        <p class="note">Está sonando en el reproductor de la esquina. Déjala sonar y sigue bajando; este libro se lee con ella de fondo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- II. LA MUJER DE MI VIDA -->
+<section class="ch" id="ella">
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO II</div><h2>La mujer de mi vida</h2><div class="rule"></div>
+      <p class="lede">Antes de hablar de nosotros, quiero hablar de ti. De la mujer que eres, de lo que veo cuando te miro y de todo lo que tú quizás no ves cuando te miras al espejo.</p></header>
+    <figure class="feature rv"><img src="f/t_film.jpg" alt="Tracy con los ojos cerrados y una sonrisa tranquila" loading="lazy" decoding="async"><figcaption>Así de bonita eres, incluso cuando no lo intentas.</figcaption></figure>
+
+    <div class="pair">
+      <div class="frame rv" style="aspect-ratio:3/4"><img src="f/t_glasses1.jpg" alt="Tracy con lentes, de perfil" loading="lazy" decoding="async"></div>
+      <div class="txt rv"><h3>Tu belleza</h3><p class="prose">Eres hermosa de una manera que no se puede explicar con palabras. Pero lo que más me enamora no es solo lo que ven mis ojos, sino lo que hay detrás: <em>la luz que llevas por dentro</em> y que se te nota en todo.</p></div>
+    </div>
+    <div class="pair flip">
+      <div class="frame rv" style="aspect-ratio:4/5"><img src="f/t_smile.jpg" alt="Tracy riendo" loading="lazy" decoding="async"></div>
+      <div class="txt rv"><h3>Tu sonrisa</h3><p class="prose">Tu sonrisa tiene el poder de arreglarme el día. Cuando te ríes así, con todo el corazón, el mundo se vuelve más liviano y yo me quedo mirándote como si fuera la primera vez.</p></div>
+    </div>
+    <div class="pair">
+      <div class="frame rv" style="aspect-ratio:4/3.4"><img src="f/t_heart.jpg" alt="Tracy mirando a la cámara con ternura" loading="lazy" decoding="async"></div>
+      <div class="txt rv"><h3>Tu mirada</h3><p class="prose">Hay algo en tu forma de mirar que me da paz. Es tierna, sincera, y cada vez que me miras así siento que estoy exactamente donde tengo que estar.</p></div>
+    </div>
+    <div class="pair flip">
+      <div class="frame rv" style="aspect-ratio:684/800"><img src="f/t_pink.jpg" alt="Tracy sonriendo de rosado" loading="lazy" decoding="async"></div>
+      <div class="txt rv"><h3>Tu esencia</h3><p class="prose">Eres dulce, auténtica y única. No te pareces a nadie, y eso es lo que te hace tan especial. Tienes una manera tan tuya de ser que es imposible no quererte.</p></div>
+    </div>
+    <div class="pair" style="margin-bottom:0">
+      <div class="frame rv" style="aspect-ratio:3/4"><img src="f/t_glasses2.jpg" alt="Tracy sonriendo de lado" loading="lazy" decoding="async"></div>
+      <div class="txt rv"><h3>Simplemente tú</h3><p class="prose">Si tuviera que describirte en una sola frase, diría esto: <em>eres la mujer que hace más bonita mi vida</em>. Y no hay día en que no agradezca que seas tú.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- III. NUESTRA HISTORIA -->
+<section class="ch" id="historia" style="padding-bottom:0">
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO III</div><h2>Nuestra historia</h2><div class="rule"></div>
+      <p class="lede">Cada foto juntos es una página de algo que estamos escribiendo entre los dos. Recórrelas despacio, como quien vuelve a vivir un recuerdo.</p></header>
+    <figure class="scene"><img src="f/c_church1.jpg" alt="Tracy y Netzer juntos, abrazados" loading="lazy" decoding="async" style="object-position:62% 55%"><figcaption class="say">A tu lado, hasta los días más sencillos se convierten en recuerdos que quiero guardar para siempre.</figcaption></figure>
+    <figure class="scene"><img src="f/c_xmas2.jpg" alt="Tracy y Netzer entre luces de colores" loading="lazy" decoding="async" style="object-position:50% 40%"><figcaption class="say">Entre tantas luces de colores, lo que más brillaba eras tú.</figcaption></figure>
+    <figure class="scene"><img src="f/c_cap2.jpg" alt="Selfie de Tracy y Netzer de noche" loading="lazy" decoding="async" style="object-position:50% 40%"><figcaption class="say">Tu cabeza junto a la mía, y de pronto todo estaba en calma.</figcaption></figure>
+    <figure class="scene"><img src="f/c_beach.jpg" alt="Tracy y Netzer bajo el sol" loading="lazy" decoding="async" style="object-position:50% 35%"><figcaption class="say">Sol, viento en tu cabello y tu sonrisa: no necesito nada más.</figcaption></figure>
+    <figure class="scene"><img src="f/c_side.jpg" alt="Tracy y Netzer sonriendo mejilla con mejilla" loading="lazy" decoding="async" style="object-position:30% 50%"><figcaption class="say">Así me gusta la vida: contigo, riéndonos de cualquier cosa.</figcaption></figure>
+  </div>
+</section>
+
+<!-- IV. EN EL TIEMPO -->
+<section class="ch" id="tiempo">
+  <div class="glow"></div>
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO IV</div><h2>Nuestra historia en el tiempo</h2><div class="rule"></div>
+      <p class="lede">Hay fechas que dejaron de ser solo números en el calendario. Estas son algunas de las que guardo en el corazón.</p></header>
+    <div class="tl">
+      <div class="ev rv"><div class="dot"><svg viewBox="0 0 100 92" fill="#e8b4c0"><use href="#h"/></svg></div>
+        <time>26 de junio</time><h3>MI CUMPLEAÑOS</h3>
+        <p class="prose">Un día que ahora tiene otro sentido, porque lo celebro sabiendo que te tengo en mi vida. No hay regalo más grande que ese.</p></div>
+      <div class="ev rv"><div class="dot"><svg viewBox="0 0 100 92" fill="#e8b4c0"><use href="#h"/></svg></div>
+        <time>25 de octubre de 2025</time><h3>JUNTOS EN EL PARTIDO POLÍTICO</h3>
+        <p class="prose">Un día que compartimos lado a lado. Puede parecer una fecha cualquiera, pero estuvimos juntos, y eso basta para que quiera conservarla en nuestra memoria.</p></div>
+      <div class="ev rv"><div class="dot"><svg viewBox="0 0 100 92" fill="#e8b4c0"><use href="#h"/></svg></div>
+        <time>9 de diciembre</time><h3>TU CUMPLEAÑOS</h3>
+        <p class="prose">El día en que llegó al mundo la mujer que hace más bonita mi vida. Para mí, el día más importante del año.</p>
+        <div class="pic"><img src="f/c_cake.jpg" alt="Tracy y Netzer junto a la torta de cumpleaños de Tracy" loading="lazy" decoding="async" style="aspect-ratio:4/5;object-fit:cover;object-position:50% 30%"></div></div>
+      <div class="ev end rv" style="padding-bottom:0"><div class="dot"><svg viewBox="0 0 100 92" fill="none" stroke="#e8b4c0" stroke-width="5"><use href="#h"/></svg></div>
+        <time>Y todas las fechas que aún nos faltan escribir</time></div>
+    </div>
+  </div>
+</section>
+
+<!-- V. LO QUE AMO DE TI -->
+<section class="ch" id="amo">
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO V</div><h2>Lo que amo de ti</h2><div class="rule"></div>
+      <p class="lede">Podría escribir un libro entero solo con esto. Aquí va una parte, para que nunca olvides todo lo que eres para mí.</p></header>
+    <div class="loves" id="loves"></div>
+    <p class="big rv">No solo amo tu belleza. Amo tu corazón, tu personalidad, tus virtudes, <em>tus defectos</em>, tus sueños y todo lo que te convierte en la mujer que eres.</p>
+  </div>
+</section>
+
+<!-- VI. CARTA -->
+<section class="ch letter" id="carta">
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO VI</div><h2>Una carta para ti</h2><div class="rule"></div></header>
+    <article class="paper rv">
+      <div class="seal2" aria-hidden="true"><svg width="24" height="22" viewBox="0 0 100 92" fill="#fbf4f6"><use href="#h"/></svg></div>
+      <div class="to script">Mi amor,</div>
+      <div id="letter"></div>
+      <div class="sig">Con todo mi amor, hoy y siempre,<span class="script">tu Netzer</span></div>
+    </article>
+  </div>
+</section>
+
+<!-- VII. CUMPLEAÑOS -->
+<section class="ch" id="cumple">
+  <div class="glow"></div>
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO VII</div><h2>Tu cumpleaños</h2><div class="rule"></div></header>
+    <div class="bday">
+      <div class="frame rv"><img src="f/c_cake.jpg" alt="Tracy y Netzer en el cumpleaños de Tracy" loading="lazy" decoding="async"></div>
+      <div class="rv">
+        <div class="when serif">9 de diciembre<small>EL DÍA QUE LLEGASTE AL MUNDO</small></div>
+        <h3 class="script">Feliz cumpleaños, mi amor</h3>
+        <p class="prose">El 9 de diciembre el mundo celebra que existes, y yo celebro la suerte de que hayas llegado a mi vida. Gracias por cada año que has vivido, porque cada uno de ellos te convirtió en la mujer maravillosa que hoy tengo a mi lado.</p>
+        <p class="prose" style="margin-top:1em">Deseo que este nuevo año te traiga todo lo bonito que mereces: sueños cumplidos, días tranquilos, motivos para sonreír y muchísimo amor. <em>Y que me dejes estar ahí para verlo.</em></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VIII. RECUERDOS -->
+<section class="ch" id="recuerdos">
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO VIII</div><h2>Nuestros recuerdos</h2><div class="rule"></div>
+      <p class="lede">Desliza para pasar las fotos y tócalas para verlas en grande. Cada una tiene un pequeño mensaje para ti.</p></header>
+  </div>
+  <div class="reel rv" id="reel" tabindex="0" aria-label="Galería de recuerdos"></div>
+  <div class="reelnav"><button class="round" id="prev" type="button" aria-label="Anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 6l-6 6 6 6"/></svg></button><span class="count" id="count">1 / 7</span><button class="round" id="next" type="button" aria-label="Siguiente"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 6l6 6-6 6"/></svg></button></div>
+</section>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Recuerdo">
+  <button class="pill x" type="button" id="lbClose">Cerrar</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+</div>
+
+<!-- IX. SI PUDIERA VOLVER A ELEGIR -->
+<section class="ch choose" id="elegir">
+  <div class="glow"></div>
+  <div class="wrap">
+    <header class="head rv" style="margin-bottom:40px"><div class="num">CAPÍTULO IX</div><div class="rule"></div></header>
+    <p class="l rv">Si pudiera volver a elegir,</p>
+    <p class="l rv">volvería a <em>encontrarte</em>,</p>
+    <p class="l rv">volvería a <em>conocerte</em>,</p>
+    <p class="l rv">y volvería a <em>enamorarme de ti</em></p>
+    <p class="l rv">una y mil veces.</p>
+    <p class="l small rv" style="margin-top:1.4em">Porque de todos los caminos posibles, el único que quiero es el que me lleva a ti.</p>
+  </div>
+</section>
+
+<!-- X. MI PROMESA -->
+<section class="ch" id="promesa">
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO X</div><h2>Mi promesa</h2><div class="rule"></div>
+      <p class="lede">No te prometo una historia perfecta, porque somos humanos y habrá días buenos y otros no tanto. Pero esto sí te lo prometo, con todo mi corazón:</p></header>
+    <ol class="promises" id="promises"></ol>
+  </div>
+</section>
+
+<!-- XI. FINAL -->
+<section class="ch final" id="final">
+  <div class="wrap">
+    <header class="head rv"><div class="num">CAPÍTULO XI</div><h2>El final</h2><div class="rule"></div>
+      <p class="lede">Aunque, en realidad, esto no es un final. Es solo el comienzo de todo lo que nos falta vivir.</p></header>
+    <button class="tap rv" id="tap" type="button"><svg viewBox="0 0 100 92" fill="url(#tg)"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d3db"/><stop offset="1" stop-color="#c98a9b"/></linearGradient></defs><use href="#h"/></svg>Toca el corazón</button>
+    <div class="reveal" id="reveal">
+      <div class="hframe" id="hframe"><img src="f/c_cap1.jpg" alt="Tracy y Netzer juntos dentro de un corazón" loading="lazy" decoding="async">
+        <svg class="outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="M.5,.95 C.2,.73 .02,.55 .02,.33 .02,.16 .14,.04 .29,.04 .39,.04 .46,.1 .5,.18 .54,.1 .61,.04 .71,.04 .86,.04 .98,.16 .98,.33 .98,.55 .8,.73 .5,.95Z" fill="none" stroke="#e8b4c0" stroke-width=".006"/></svg></div>
+      <p class="fl">Tracy,</p>
+      <p class="fl">de todas las cosas bonitas que me ha dado la vida,</p>
+      <p class="fl"><em>tú eres la más bonita de todas.</em></p>
+      <p class="fl">Gracias por existir, por elegirme y por quedarte.</p>
+      <div class="fl couple script">Tracy <i>&#9829;</i> Netzer</div>
+      <p class="fl">Te amo hoy, te amo mañana<br>y te voy a seguir eligiendo <em>siempre</em>.</p>
+      <div class="fl fsig">Con todo mi amor,<span class="script">tu Netzer</span></div>
+      <button class="btn again fl" id="again" type="button">Volver al inicio</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer>Hecho con todo mi amor, solo para ti, Tracy.</footer>
+
+<div class="yt" id="yt"><div id="ytp"></div></div>
+<div class="toast" id="toast">Toca ▶ en el reproductor para escuchar nuestra canción</div>
+<canvas id="fx"></canvas>
+<div class="grain"></div>
+
+<script>
+{
+/* ---------- Contenido ---------- */
+const LOVES = [
+ ["Tu sonrisa","Es mi lugar favorito. Cuando sonríes, todo lo demás pasa a segundo plano."],
+ ["Tu corazón","Es noble, sincero y enorme. Tienes una forma de querer que hace sentir a los demás en casa."],
+ ["Tu manera de ser","Esa forma tan tuya de ser, de hablar, de reaccionar. Nadie es como tú, y eso me encanta."],
+ ["Tu cariño","Cada abrazo tuyo me reconstruye. Tu cariño es de esas cosas que no sabía que necesitaba hasta que llegó."],
+ ["Tu paciencia","Gracias por tenerme paciencia, por entenderme aun en mis días más complicados."],
+ ["Cómo me escuchas","Contigo puedo hablar de todo. Me escuchas de verdad, y eso vale más de lo que imaginas."],
+ ["Tu forma de mirar la vida","Haces que hasta los días más simples se conviertan en momentos especiales."],
+ ["Tus sueños","Amo verte soñar. Quiero estar a tu lado para aplaudirte cuando los cumplas, uno por uno."],
+ ["Tus virtudes","Eres fuerte, dulce, auténtica. Admiro muchísimo a la persona que eres."],
+ ["Tus defectos","También los quiero, porque son parte de ti. No necesito que seas perfecta: te elijo completa."],
+ ["Los pequeños detalles","Esas cosas que tú quizás ni notas que haces, pero que para mí significan muchísimo."],
+ ["Que seas tú","Al final, lo que más amo de ti es eso: que seas exactamente tú."]
+];
+const LETTER = [
+ "Si pudiera volver al momento en el que nuestros caminos se cruzaron, *volvería a elegirte una y mil veces*, porque conocerte ha sido una de las cosas más bonitas que me ha regalado la vida.",
+ "Hoy quiero empezar dándote las gracias. Gracias por existir. Parece algo pequeño, pero no lo es: que tú existas, que estés en este mundo y que de todas las personas que podían cruzarse en mi camino hayas sido tú, es algo que todavía me sorprende y me llena el corazón.",
+ "Gracias por elegirme. Sé que el amor no es solo algo que se siente, también es algo que se decide, y que tú decidas quedarte a mi lado, con lo que soy y con lo que todavía estoy aprendiendo a ser, es *el regalo más grande que he recibido*.",
+ "Quiero agradecerte por ser esa mujer maravillosa que eres, por tu manera de ser, por tu cariño, por tu paciencia, por cada sonrisa que me regalas y por todos esos pequeños detalles que quizás tú no imaginas, pero que significan muchísimo para mí.",
+ "Gracias por acompañarme. Por estar a mi lado, por compartir tus días conmigo, por escucharme, por comprenderme y por permitirme conocer cada parte de ti. No sabes lo afortunado que me siento de tener a una mujer como tú en mi vida.",
+ "Gracias por cada momento, por cada abrazo y por cada sonrisa. Gracias por permitirme formar parte de tu vida y por dejarme compartir la mía contigo. Contigo aprendí que la felicidad no siempre está en las cosas grandes, sino en estar al lado de la persona correcta.",
+ "Admiro muchísimo la persona que eres. Tu corazón, tu esencia, tu forma de mirar la vida y esa manera tan tuya de hacer que hasta los días más simples se conviertan en momentos especiales.",
+ "No quiero que nunca dudes de lo importante que eres para mí. Quiero seguir creando recuerdos contigo, seguir riéndonos por cualquier tontería, cumplir sueños juntos, superar los días difíciles y disfrutar cada instante que la vida nos permita compartir.",
+ "No te prometo una historia perfecta, porque sé que somos humanos y que tendremos días buenos y otros no tanto. Pero sí quiero prometerte que mientras caminemos juntos, *tendrás a alguien que te valore, que te admire y que nunca deje de agradecer la suerte de tenerte*.",
+ "Si algún día te sientes cansada, triste o con dudas, quiero que vuelvas a este lugar. Que leas estas palabras y recuerdes que hay alguien que te ama con todo lo que tiene, y que siempre va a creer en ti, incluso en los días en los que tú no lo hagas.",
+ "Si algún día te preguntas qué significas para mí, vuelve a leer esto: eres una mujer extraordinaria, mi compañera, mi alegría y una de las razones por las que sonrío de una manera diferente.",
+ "Gracias por ser tú, Tracy. Gracias por existir y por hacerme tan feliz.",
+ "Te amo muchísimo, mi niña. Y si la vida me diera la oportunidad de elegir nuevamente, *mi corazón volvería a encontrarte*."
+];
+const MEMS = [
+ ["c_church2.jpg","Uno de esos días que quiero recordar siempre.","50% 55%"],
+ ["c_xmas1.jpg","Las luces eran bonitas, pero tú más.","50% 45%"],
+ ["c_story.jpg","Tú, yo y un momento que se volvió recuerdo.","60% 40%"],
+ ["c_strip.jpg","Mejilla con mejilla, así quiero quedarme.","40% 50%"],
+ ["c_hug.jpg","En tus brazos encontré mi lugar seguro.","45% 50%"],
+ ["c_xmas3.jpg","Contigo cada lugar se siente como casa.","50% 45%"],
+ ["t_party1.jpg","Hasta movida, eres la más bonita.","60% 35%"]
+];
+const PROMISES = [
+ ["Seguir construyendo recuerdos","contigo, uno tras otro, sin dejar de sorprenderte."],
+ ["Cumplir sueños juntos,","los tuyos y los míos, empujándonos a crecer."],
+ ["Acompañarte en los momentos difíciles,","tomarte de la mano cuando más lo necesites."],
+ ["Escucharte y entenderte,","incluso cuando no sepas cómo decir lo que sientes."],
+ ["Valorarte y admirarte","cada día, sin acostumbrarme nunca a la suerte de tenerte."],
+ ["Cuidar lo nuestro,","porque es de las cosas más bonitas que tengo."],
+ ["Y seguir eligiéndote cada día,","hoy, mañana y siempre."]
+];
+
+const heart = (s=22) => `<svg width="${s}" height="${s*.92}" viewBox="0 0 100 92" fill="#e8b4c0" aria-hidden="true"><use href="#h"/></svg>`;
+const fmt = s => s.replace(/\*(.+?)\*/g,'<em>$1</em>');
+document.getElementById('loves').innerHTML = LOVES.map(([t,p]) => `<div class="love rv"><h3>${heart(20)}${t}</h3><p>${p}</p></div>`).join('');
+document.getElementById('letter').innerHTML = LETTER.map((p,i) => `<p class="${i===0?'first':''}">${fmt(p)}</p>`).join('');
+document.getElementById('promises').innerHTML = PROMISES.map(([b,t]) => `<li class="rv">${heart(20)}<span><b>${b}</b> ${t}</span></li>`).join('');
+const reel = document.getElementById('reel');
+reel.innerHTML = MEMS.map(([f,c,pos],i) => `<button class="pol" type="button" data-i="${i}"><img src="f/${f}" alt="${c}" loading="lazy" decoding="async" style="object-position:${pos}"><span>${c}</span></button>`).join('');
+
+/* ---------- Revelado ---------- */
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:0, rootMargin:'0px 0px -12% 0px'});
+document.querySelectorAll('.rv,.scene,.feature').forEach(el => io.observe(el));
+
+const prog = document.getElementById('progress');
+addEventListener('scroll', () => { const m = document.documentElement.scrollHeight - innerHeight; prog.style.width = (m>0? scrollY/m*100:0)+'%'; }, {passive:true});
+
+/* ---------- Índice ---------- */
+const menu = document.getElementById('menu');
+document.getElementById('menuBtn').addEventListener('click', () => menu.classList.add('on'));
+menu.addEventListener('click', e => { if (e.target.closest('a') || e.target.closest('[data-close]')) menu.classList.remove('on'); });
+
+/* ---------- Galería ---------- */
+const pols = [...reel.querySelectorAll('.pol')], count = document.getElementById('count');
+let cur = 0;
+const go = i => { cur = Math.max(0, Math.min(pols.length-1, i)); pols[cur].scrollIntoView({behavior: still?'auto':'smooth', inline:'center', block:'nearest'}); };
+document.getElementById('prev').addEventListener('click', () => go(cur-1));
+document.getElementById('next').addEventListener('click', () => go(cur+1));
+reel.addEventListener('keydown', e => { if (e.key==='ArrowRight'){e.preventDefault();go(cur+1);} if (e.key==='ArrowLeft'){e.preventDefault();go(cur-1);} });
+const rio = new IntersectionObserver(es => es.forEach(e => { if (e.intersectionRatio > .6){ cur = +e.target.dataset.i; count.textContent = (cur+1)+' / '+pols.length; } }), {root:reel, threshold:[.6]});
+pols.forEach(p => rio.observe(p));
+const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbCap = document.getElementById('lbCap');
+reel.addEventListener('click', e => { const b = e.target.closest('.pol'); if (!b) return; const m = MEMS[+b.dataset.i];
+  lbImg.src = 'f/'+m[0]; lbImg.alt = m[1]; lbCap.textContent = m[1]; lb.classList.add('on'); });
+const closeLb = () => lb.classList.remove('on');
+document.getElementById('lbClose').addEventListener('click', closeLb);
+lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+addEventListener('keydown', e => { if (e.key==='Escape'){ closeLb(); menu.classList.remove('on'); } });
+
+/* ---------- Partículas ---------- */
+const cv = document.getElementById('fx'), cx = cv.getContext('2d');
+let W=0,H=0,DPR=Math.min(2,devicePixelRatio||1),parts=[],running=false;
+const fit = () => { W=cv.clientWidth; H=cv.clientHeight; cv.width=W*DPR; cv.height=H*DPR; cx.setTransform(DPR,0,0,DPR,0,0); };
+const ro = new ResizeObserver(fit); ro.observe(cv);
+const mk = (y, petal) => { petal = petal ?? Math.random()<.3; return { x:Math.random()*W, y:y ?? Math.random()*H,
+  r:petal? 4+Math.random()*5 : .6+Math.random()*1.6, vy:petal? .3+Math.random()*.4 : -(.08+Math.random()*.22), vx:(Math.random()-.5)*.25,
+  a:0, max:petal? .42 : .25+Math.random()*.4, rot:Math.random()*6, vr:(Math.random()-.5)*.03, petal, t:Math.random()*100, temp:false, hrt:false }; };
+function drawHeart(r){ cx.beginPath(); cx.moveTo(0,r*.35); cx.bezierCurveTo(-r*1.1,-r*.4,-r*.5,-r*1.1,0,-r*.45); cx.bezierCurveTo(r*.5,-r*1.1,r*1.1,-r*.4,0,r*.35); cx.fill(); }
+function loop(){
+  cx.clearRect(0,0,W,H);
+  for (let i=parts.length-1;i>=0;i--){ const p=parts[i];
+    p.t+=.01; p.x+=p.vx+Math.sin(p.t)*.3; p.y+=p.vy; p.rot+=p.vr; p.a=Math.min(p.max,p.a+.006);
+    if (p.y>H+24 || p.y<-24){ if(p.temp){parts.splice(i,1);continue;} Object.assign(p, mk(p.petal?-10:H+10, p.petal)); }
+    cx.save(); cx.globalAlpha=p.a; cx.translate(p.x,p.y); cx.rotate(p.rot);
+    if (p.hrt){ cx.fillStyle='#f0bfcb'; drawHeart(p.r); }
+    else if (p.petal){ const g=cx.createLinearGradient(-p.r,0,p.r,0); g.addColorStop(0,'#f6d3db'); g.addColorStop(1,'#c98a9b'); cx.fillStyle=g; cx.beginPath(); cx.ellipse(0,0,p.r,p.r*.6,0,0,Math.PI*2); cx.fill(); }
+    else { cx.fillStyle='#fff'; cx.shadowColor='#f2c4cf'; cx.shadowBlur=8; cx.beginPath(); cx.arc(0,0,p.r,0,Math.PI*2); cx.fill(); }
+    cx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+function burst(n){ if (still) return; for(let i=0;i<n;i++){ const p=mk(-20-Math.random()*H*.8,true); p.temp=true; p.max=.8; p.vy=.8+Math.random()*1; if(Math.random()<.35){p.hrt=true;p.r=7+Math.random()*7;} parts.push(p);} }
+
+/* ---------- Canción ---------- */
+const VIDEO = 'BhVlXJ8N1ng';
+let yt = null, ready = false, wantPlay = false;
+const toast = document.getElementById('toast'), lbl = document.getElementById('songLbl');
+window.onYouTubeIframeAPIReady = () => {
+  yt = new YT.Player('ytp', { videoId: VIDEO, playerVars: { playsinline:1, rel:0, modestbranding:1, controls:1 },
+    events: {
+      onReady: () => { ready = true; if (wantPlay) yt.playVideo(); },
+      onStateChange: e => { const on = e.data === 1; lbl.textContent = on ? 'Pausar canción' : 'Amor Completo'; if (on) toast.classList.remove('on'); }
+    } });
+};
+const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
+const playSong = (restart) => { wantPlay = true; try { if (ready){ if (restart) yt.seekTo(0,true); yt.playVideo(); } } catch(e){} 
+  setTimeout(() => { try { if (!ready || yt.getPlayerState() !== 1) toast.classList.add('on'); } catch(e){ toast.classList.add('on'); } setTimeout(()=>toast.classList.remove('on'), 7000); }, 2500); };
+document.getElementById('songToggle').addEventListener('click', () => { try { if (ready && yt.getPlayerState() === 1) yt.pauseVideo(); else playSong(false); } catch(e){} });
+document.getElementById('songPlay').addEventListener('click', () => playSong(true));
+
+/* ---------- Abrir ---------- */
+document.getElementById('openBtn').addEventListener('click', () => {
+  document.body.classList.add('open'); document.body.classList.remove('locked'); scrollTo(0,0); playSong(false);
+  if (!still && !running){ running=true; fit(); parts=Array.from({length:W<600?26:44},()=>mk()); loop(); }
+});
+
+/* ---------- Final ---------- */
+const fin = document.getElementById('final');
+document.getElementById('tap').addEventListener('click', () => {
+  fin.classList.add('go'); burst(70);
+  const hf = document.getElementById('hframe'); requestAnimationFrame(() => setTimeout(() => hf.classList.add('in'), 60));
+  const lines = fin.querySelectorAll('.fl'); const step = still? 100 : 1900;
+  lines.forEach((l,i) => setTimeout(() => { l.classList.add('in'); if (i===4) burst(50); }, 1400 + i*step));
+  setTimeout(() => hf.scrollIntoView({behavior: still?'auto':'smooth', block:'center'}), 200);
+});
+document.getElementById('again').addEventListener('click', () => scrollTo({top:0,behavior:still?'auto':'smooth'}));
+}
+</script>
+</body>
+</html>
